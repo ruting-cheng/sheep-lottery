@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>雪白綿羊尾牙抽獎</title>
+<style>
+:root{--bg:#f4f8fc;--card:#fff;--tx:#2b3a4a;--mu:#7a8a9a;--ac:#4a90d9;--bd:#dbe6f0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c2530;--card:#26323f;--tx:#e8eef4;--mu:#9fb0c0;--ac:#6aaef0;--bd:#3a4959}}
+:root[data-theme="dark"]{--bg:#1c2530;--card:#26323f;--tx:#e8eef4;--mu:#9fb0c0;--ac:#6aaef0;--bd:#3a4959}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:6px 12px}
+button:hover{border-color:var(--ac)}
+#stage{position:fixed;inset:0;overflow:hidden;background:#bfe3ff}
+#cv{display:block;width:100%;height:100%}
+#bar{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;color:#2b3a4a}
+#bar>*{background:rgba(255,255,255,.88);border:1px solid #cfe0ee;border-radius:12px;padding:8px 14px;color:#2b3a4a;backdrop-filter:blur(4px)}
+#bar select{min-width:180px}
+#go{background:#4a90d9!important;color:#fff!important;font-weight:700;font-size:18px;border-color:#3b7dc2!important}
+#go:disabled{opacity:.5;cursor:default}
+#sp{flex:1;background:none!important;border:0!important;backdrop-filter:none!important;padding:0!important}
+#res{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(255,255,255,.45);backdrop-filter:blur(3px);z-index:5}
+#res .card{background:#fff;color:#2b3a4a;border-radius:28px;padding:28px 40px;max-width:min(92vw,980px);max-height:86vh;overflow:auto;text-align:center;box-shadow:0 20px 60px rgba(60,100,150,.35);border:4px solid #fff;outline:3px solid #9cc8f0;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+#res h2{margin:0 0 4px;font-size:34px;color:#4a90d9}
+#res .sub{color:#7a8a9a;margin-bottom:14px}
+#wn{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:18px}
+#wn span{background:#eef6ff;border:2px solid #b9d9f5;border-radius:18px;padding:6px 20px;font-weight:700}
+#toast{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);background:rgba(40,60,80,.88);color:#fff;padding:10px 20px;border-radius:12px;display:none;z-index:6}
+#admin{display:none;max-width:900px;margin:0 auto;padding:16px 16px 60px}
+#admin h1{font-size:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+#admin a{color:var(--ac);font-size:16px}
+#admin section{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px 18px;margin:14px 0}
+#admin h2{font-size:18px;margin:0 0 10px}
+#admin textarea,#admin input:not([type=checkbox]){width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px}
+#admin small{color:var(--mu);display:block;margin-top:6px}
+.row{display:grid;grid-template-columns:1fr 80px auto auto auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.row label{white-space:nowrap;font-size:14px}
+.chip{display:inline-block;background:var(--bg);border:1px solid var(--bd);border-radius:20px;padding:3px 6px 3px 12px;margin:3px}
+.chip button{padding:0 8px;font-size:12px;margin-left:4px;border-radius:12px}
+.btns{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){.row{grid-template-columns:1fr 70px 1fr;}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="bar">
+    <select id="ps"></select>
+    <button id="go">🐑 開始趕羊</button>
+    <span id="inf"></span>
+    <span id="sp"></span>
+    <button id="snd" title="音效開關">🔊</button>
+    <button id="fs" title="全螢幕">⛶</button>
+    <a id="toadm" href="#admin" style="text-decoration:none">⚙ 後台</a>
+  </div>
+  <div id="res"><div class="card"><h2 id="rt"></h2><div class="sub">恭喜以下幸運羊！</div><div id="wn"></div><button id="again">繼續</button></div></div>
+  <div id="toast"></div>
+</div>
+
+<div id="admin">
+  <h1>🐑 後台設定 <a href="#stage">前往抽獎舞台 →</a></h1>
+  <section>
+    <h2>抽獎名單（<span id="nc">0</span> 人）</h2>
+    <textarea id="nm" rows="8" placeholder="每行一位：姓名,部門（可直接從 Excel 兩欄貼上；部門可省略）"></textarea>
+    <small>重複姓名會自動合併；若有同名同姓，請加註（例如：王小明A、王小明B）。</small>
+    <div class="btns"><button id="sample">載入範例名單</button><button id="clrn">清空名單</button></div>
+  </section>
+  <section>
+    <h2>獎項設定</h2>
+    <div id="pz"></div>
+    <small>人數＝該獎項要抽出的總名額。勾選「參加獎」者為獨立獎項：同一人只能中一次，且不影響其他獎項資格（中參加獎的人仍可抽頭獎、二獎等）；其餘獎項彼此互斥，每人只能中一次。順序即前台下拉選單順序。</small>
+    <div class="btns"><button id="addp">＋ 新增獎項</button></div>
+  </section>
+  <section>
+    <h2>中獎紀錄</h2>
+    <div id="wl"></div>
+    <small>得主缺席？按「作廢」，回前台再抽一次即可補抽缺額（被作廢的人不會再被抽到該獎項）。</small>
+    <div class="btns"><button id="rst">重置所有中獎紀錄</button></div><small id="amsg" style="color:var(--ac)"></small>
+  </section>
+  <section>
+    <h2>備份與匯出</h2>
+    <textarea id="io" rows="5" placeholder="按下方按鈕產生內容後可複製；匯入時請貼上備份 JSON"></textarea>
+    <div class="btns"><button id="ecsv">產生中獎紀錄（CSV）</button><button id="ejson">產生設定備份（JSON）</button><button id="ijson">匯入貼上的備份</button><button id="cp">複製</button></div>
+    <small>資料儲存在這台電腦的瀏覽器，前後台請使用同一個瀏覽器。</small>
+  </section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY='sheepLottery.v1';
+let S={names:[],prizes:[{id:'p1',name:'頭獎',count:1,repeat:false},{id:'p2',name:'二獎',count:2,repeat:false},{id:'p3',name:'三獎',count:3,repeat:false},{id:'p4',name:'參加獎',count:10,repeat:true}],winners:{},dept:{}};
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&Array.isArray(j.names)&&Array.isArray(j.prizes)){S=j;S.winners=S.winners||{};S.dept=S.dept||{}}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ri=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=ri(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function pool(p){if(p.repeat){const g=new Set((S.winners[p.id]||[]).concat((S.vd||{})[p.id]||[]));return S.names.filter(n=>!g.has(n))}const used=new Set((S.vd||{})[p.id]||[]);for(const q of S.prizes)if(!q.repeat)(S.winners[q.id]||[]).forEach(n=>used.add(n));return S.names.filter(n=>!used.has(n))}
+const got=p=>(S.winners[p.id]||[]).length;
+
+/* ---------- 音效 ---------- */
+let AC,mute=false;
+function tone(f,d,tp,v,at){if(mute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+(at||0),o=AC.createOscillator(),g=AC.createGain();o.type=tp||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.1,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+
+/* ---------- 前台 ---------- */
+const cv=$('cv'),cx=cv.getContext('2d');
+let W,H,DPR,penL,penT,penW,penH,R=26,bg,sh=[],mode='idle',win=[],winN=0,arrived=0,runStart=0,curPrize=null,conf=[],tick=0;
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2500)}
+function calcR(){const area=Math.max(100,penL-40)*(H*.65);R=Math.max(15,Math.min(44,Math.sqrt(area/Math.max(sh.length,1))*.5))}
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);penW=Math.max(170,W*.2);penH=H*.55;penL=W-penW-W*.03;penT=H*.33;calcR();buildBg()}
+function buildBg(){
+  bg=document.createElement('canvas');bg.width=W*DPR;bg.height=H*DPR;const c=bg.getContext('2d');c.scale(DPR,DPR);
+  const hz=H*.27;let g=c.createLinearGradient(0,0,0,hz);g.addColorStop(0,'#a9d8fb');g.addColorStop(1,'#eaf6ff');c.fillStyle=g;c.fillRect(0,0,W,hz+2);
+  g=c.createRadialGradient(W*.1,H*.11,5,W*.1,H*.11,H*.12);g.addColorStop(0,'#fffbe0');g.addColorStop(1,'rgba(255,251,224,0)');c.fillStyle=g;c.fillRect(0,0,W*.35,H*.3);
+  c.fillStyle='#d8eee0';c.beginPath();c.ellipse(W*.25,hz+8,W*.35,H*.09,0,Math.PI,0);c.fill();
+  c.fillStyle='#c6e6cf';c.beginPath();c.ellipse(W*.72,hz+10,W*.4,H*.07,0,Math.PI,0);c.fill();
+  g=c.createLinearGradient(0,hz,0,H);g.addColorStop(0,'#d3f0c4');g.addColorStop(1,'#a6dc97');c.fillStyle=g;c.fillRect(0,hz,W,H-hz);
+  c.strokeStyle='rgba(90,160,80,.35)';c.lineWidth=2;c.lineCap='round';
+  for(let i=0;i<260;i++){const x=Math.random()*W,y=hz+10+Math.random()*(H-hz-10);c.beginPath();c.moveTo(x,y);c.lineTo(x-3,y-8);c.moveTo(x,y);c.lineTo(x+3,y-9);c.stroke()}
+  c.fillStyle='#efdfba';c.strokeStyle='#d6c394';c.lineWidth=3;c.beginPath();c.roundRect(penL,penT,penW,penH,10);c.fill();c.stroke();
+  const gy1=penT+penH*.38,gy2=penT+penH*.62,rail=(x1,y1,x2,y2)=>{c.strokeStyle='#a8774a';c.lineWidth=9;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.strokeStyle='#c99a68';c.lineWidth=3;c.beginPath();c.moveTo(x1,y1-2);c.lineTo(x2,y2-2);c.stroke()};
+  rail(penL,penT,penL+penW,penT);rail(penL,penT+penH,penL+penW,penT+penH);rail(penL+penW,penT,penL+penW,penT+penH);rail(penL,penT,penL,gy1);rail(penL,gy2,penL,penT+penH);
+  c.fillStyle='#8a5a30';const post=(x,y)=>{c.beginPath();c.roundRect(x-7,y-14,14,28,4);c.fill()};
+  for(let x=penL;x<=penL+penW+1;x+=penW/4){post(x,penT);post(x,penT+penH)}
+  for(let y=penT;y<=penT+penH+1;y+=penH/5){if(y<gy1||y>gy2){post(penL,y)}post(penL+penW,y)}
+  post(penL,gy1);post(penL,gy2);
+  c.fillStyle='#fff';c.strokeStyle='#a8774a';c.lineWidth=4;c.beginPath();c.roundRect(penL+penW/2-60,penT-52,120,36,10);c.fill();c.stroke();
+  c.fillStyle='#8a5a30';c.font='bold 20px "PingFang TC","Microsoft JhengHei",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🐑 羊圈',penL+penW/2,penT-34);
+}
+function bounds(){return{x0:R,x1:penL-R*1.2,y0:H*.3,y1:H-R*.8}}
+function rebuild(){
+  const m=new Map(sh.map(s=>[s.name,s])),b=bounds(),cp=S.prizes.find(x=>x.id==$('ps').value)||S.prizes[0];
+  sh=(cp?pool(cp):S.names).map(n=>m.get(n)||{name:n,x:b.x0+Math.random()*(b.x1-b.x0),y:b.y0+Math.random()*(b.y1-b.y0),vx:1,vy:0,sp:0,t:0,st:0,dir:1,ph:Math.random()*6,sc:1,eat:false});sh.forEach(s=>s.dept=S.dept[s.name]||'');
+  calcR();
+}
+function refreshBar(){
+  const v=$('ps').value;
+  $('ps').innerHTML=S.prizes.map(p=>`<option value="${p.id}">${esc(p.name)}（${got(p)}/${p.count}）${p.repeat?' ·獨立抽':''}</option>`).join('');
+  if(S.prizes.some(p=>p.id==v))$('ps').value=v;
+  const p=S.prizes.find(x=>x.id==$('ps').value);
+  $('inf').textContent=p?`剩餘名額 ${Math.max(0,p.count-got(p))}｜可抽 ${pool(p).length} 人`:'尚無獎項，請至後台設定';
+  $('go').disabled=mode!='idle'||!p;
+}
+function slots(n){
+  const cols=Math.max(1,Math.ceil(Math.sqrt(n*penW/penH))),rows=Math.ceil(n/cols),cw=penW/cols,ch=penH/rows,tsc=Math.max(.7,Math.min(1.8,Math.min(cw,ch)*.5/R)),a=[];
+  for(let i=0;i<n;i++)a.push({x:penL+cw*(i%cols+.5),y:penT+ch*(Math.floor(i/cols)+.55),sc:tsc});
+  return a;
+}
+function go(){
+  if(mode!='idle')return;load();
+  const p=S.prizes.find(x=>x.id==$('ps').value);if(!p)return;
+  const need=p.count-got(p);if(need<=0)return toast('這個獎項已抽完囉！');
+  const pl=pool(p);if(!pl.length)return toast('沒有可抽的人了');
+  curPrize=p;winN=Math.min(need,pl.length);win=shuffle(pl).slice(0,winN);arrived=0;mode='run';runStart=performance.now();rebuild();
+  const sl=slots(winN);let k=0;
+  for(const s of sh){
+    const i=win.indexOf(s.name);
+    if(i>=0){s.st=1;s.tx=sl[i].x;s.ty=sl[i].y;s.tsc=sl[i].sc;s.spd=(2.2+Math.random()*1.5)*Math.max(.7,W/1300);s.win=true;s.ph=Math.random()*6}
+    else{s.st=3;s.win=false;s.t=0;s.eat=false}
+  }
+  refreshBar();tone(330,.5,'sawtooth',.08);
+}
+function finish(){
+  const arr=S.winners[curPrize.id]||[];S.winners[curPrize.id]=arr.concat(win);save();
+  const n=win.length,fs=n<=3?56:n<=10?38:n<=30?28:22;
+  $('rt').textContent='🎉 '+curPrize.name;
+  $('wn').innerHTML=win.map(w=>`<span style="font-size:${fs}px">${esc(w)}${S.dept[w]?'<small style="display:block;font-size:.5em;font-weight:400;color:#7a8a9a">'+esc(S.dept[w])+'</small>':''}</span>`).join('');
+  $('res').style.display='flex';
+  for(let i=0;i<160;i++)conf.push({x:Math.random()*W,y:-Math.random()*H*.5,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,r:Math.random()*6,c:['#ff8fab','#ffd166','#7bd389','#6ab0f3','#c8a2ff'][ri(5)],w:4+Math.random()*6});
+  [523,659,784,1047].forEach((f,i)=>tone(f,.35,'triangle',.12,i*.14));
+  mode='result';
+}
+$('again').onclick=()=>{
+  $('res').style.display='none';mode='idle';
+  for(const s of sh)if(s.st==3)s.st=0;
+  const p=S.prizes.find(x=>x.id==$('ps').value);
+  if(p&&got(p)>=p.count){const nx=S.prizes.find(q=>got(q)<q.count);if(nx)$('ps').value=nx.id}rebuild();
+  refreshBar();
+};
+function update(dt,now){
+  const b=bounds();
+  for(const s of sh){
+    if(s.st==1){
+      const dx=s.tx-s.x,dy=s.ty-s.y,d=Math.hypot(dx,dy),sp=s.spd*dt;
+      if(d<=sp){s.x=s.tx;s.y=s.ty;s.st=2;arrived++;tone(700+ri(300),.15,'sine',.06)}
+      else{s.x+=dx/d*sp;s.y+=dy/d*sp+Math.sin(now*.012+s.ph)*.6;s.dir=dx>=0?1:-1}
+      s.sc+=((s.tsc>1?1.1:s.tsc)-s.sc)*.05*dt;
+    }else if(s.st==2){s.sc+=(s.tsc-s.sc)*.08*dt}
+    else{
+      s.t-=dt;
+      if(s.st==3){if(s.t<=0){s.t=20+Math.random()*30;const a=Math.random()*6.283;s.vx=Math.cos(a)-.35;s.vy=Math.sin(a)*.6;s.sp=R*(.07+Math.random()*.05);s.eat=false}}
+      else if(s.t<=0){s.t=60+Math.random()*180;if(Math.random()<.4){s.eat=true;s.sp=0}else{s.eat=false;const a=Math.random()*6.283;s.vx=Math.cos(a);s.vy=Math.sin(a)*.6;s.sp=R*(.012+Math.random()*.02)}}
+      s.x+=s.vx*s.sp*dt;s.y+=s.vy*s.sp*dt;
+      if(s.x<b.x0){s.x=b.x0;s.vx=Math.abs(s.vx)}
+      if(s.x>b.x1){s.x=Math.max(b.x1,s.x-4*dt);s.vx=-Math.abs(s.vx)}
+      if(s.y<b.y0){s.y=b.y0;s.vy=Math.abs(s.vy)}
+      if(s.y>b.y1){s.y=b.y1;s.vy=-Math.abs(s.vy)}
+      if(s.sp>0&&Math.abs(s.vx)>.2)s.dir=s.vx>0?1:-1;
+      s.sc+=(1-s.sc)*.1*dt;
+    }
+  }
+  if(mode=='run'){
+    if(now-tick>380){tick=now;tone(260+ri(160),.25,'sawtooth',.035)}
+    if(arrived>=winN||now-runStart>22000){
+      for(const s of sh)if(s.win&&s.st!=2){s.x=s.tx;s.y=s.ty;s.st=2;s.sc=s.tsc}
+      mode='wait';setTimeout(finish,900);
+    }
+  }
+}
+const BUMPS=[[-.8,-.1],[-.55,-.55],[0,-.72],[.55,-.55],[.8,-.1],[.5,.45],[0,.62],[-.5,.45],[0,0]];
+function drawSheep(s,now){
+  const r=R*s.sc,x=s.x,y=s.y,d=s.dir,moving=s.st==1||(s.st==3&&s.sp>0)||(s.st==0&&s.sp>0);
+  cx.fillStyle='rgba(60,110,60,.18)';cx.beginPath();cx.ellipse(x,y+r*1.05,r*1.05,r*.2,0,0,6.283);cx.fill();
+  cx.strokeStyle='#6b6470';cx.lineWidth=Math.max(2,r*.16);cx.lineCap='round';
+  for(const o of[-.55,-.2,.25,.6]){const sw=moving?Math.sin(now*(s.st==1||s.st==3?.03:.012)+o*5+s.ph)*r*.22:0;cx.beginPath();cx.moveTo(x+o*r,y+r*.5);cx.lineTo(x+o*r+sw,y+r*1.05);cx.stroke()}
+  const bx=r*.56,by=r*.5;
+  cx.fillStyle='#d3e2f0';for(const[a,b]of BUMPS){cx.beginPath();cx.arc(x+a*r*.82,y+b*r*.7+r*.04,bx+1.8,0,6.283);cx.fill()}
+  cx.fillStyle='#fff';for(const[a,b]of BUMPS){cx.beginPath();cx.arc(x+a*r*.82,y+b*r*.7,bx,0,6.283);cx.fill()}
+  const hx=x+d*r*1.0,hy=y-r*.02+(s.eat?r*.5:0);
+  cx.fillStyle='#5a5360';cx.beginPath();cx.ellipse(x+d*r*.9,hy-r*.28,r*.14,r*.1,d*.5,0,6.283);cx.fill();
+  cx.beginPath();cx.ellipse(hx,hy,r*.36,r*.32,0,0,6.283);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(hx-d*r*.02,hy-r*.3,r*.2,0,6.283);cx.fill();
+  if(r>=16){cx.fillStyle='#fff';cx.beginPath();cx.arc(hx+d*r*.12,hy-r*.04,r*.09,0,6.283);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(hx+d*r*.14,hy-r*.04,r*.045,0,6.283);cx.fill()}
+  if(s.win&&s.st==2){const cols=['#ff8fab','#ffd166','#ff8fab','#ffd166','#ff8fab'];for(let i=0;i<5;i++){cx.fillStyle=cols[i];cx.beginPath();cx.arc(hx-r*.38+i*r*.19,hy-r*.34+Math.abs(i-2)*r*.05,r*.09,0,6.283);cx.fill()}}
+  const len=[...s.name].length,fs=Math.max(7,Math.min(r*.62,r*1.5/len));
+  cx.fillStyle='#2b3a4a';cx.font=`700 ${fs}px "PingFang TC","Microsoft JhengHei",sans-serif`;cx.textAlign='center';cx.textBaseline='middle';const hasD=s.dept&&r>=17,tx=x-d*r*.1;cx.fillText(s.name,tx,y+(hasD?-r*.14:r*.02));if(hasD){const dl=[...s.dept].length;cx.fillStyle='#6a7d90';cx.font=`600 ${Math.max(6,Math.min(r*.38,r*1.6/dl))}px "PingFang TC","Microsoft JhengHei",sans-serif`;cx.fillText(s.dept,tx,y+r*.34)}
+}
+const clouds=[{x:.15,y:.07,s:1,v:.00004},{x:.5,y:.14,s:1.4,v:.00003},{x:.8,y:.05,s:.8,v:.00005}];
+function render(now){
+  cx.clearRect(0,0,W,H);if(bg)cx.drawImage(bg,0,0,W,H);
+  cx.fillStyle='rgba(255,255,255,.9)';
+  for(const c of clouds){c.x=(c.x+c.v*16)%1.2;const x=(c.x-.1)*W,y=c.y*H,k=c.s*H*.05;for(const[a,b,r]of[[0,0,1],[1,.2,.8],[-1,.2,.8],[.5,-.4,.9],[-.5,-.35,.7]]){cx.beginPath();cx.arc(x+a*k,y+b*k,k*r,0,6.283);cx.fill()}}
+  if(!sh.length){cx.fillStyle='#2b3a4a';cx.font='bold 28px sans-serif';cx.textAlign='center';cx.fillText('尚未設定抽獎名單，請至右上角「⚙ 後台」新增',W/2,H/2);return}
+  const arr=sh.slice().sort((a,b)=>a.y-b.y);for(const s of arr)drawSheep(s,now);
+  for(let i=conf.length-1;i>=0;i--){const p=conf[i];p.x+=p.vx;p.y+=p.vy;p.vx+=Math.sin(p.y*.02)*.05;if(p.y>H+20)conf.splice(i,1);else{cx.fillStyle=p.c;cx.fillRect(p.x,p.y,p.w,p.w*.6)}}
+}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);if(location.hash=='#admin')return;const dt=Math.min(2.5,(now-last)/16.67);last=now;update(dt,now);render(now)}
+
+$('go').onclick=go;
+$('ps').onchange=()=>{if(mode=='idle')rebuild();refreshBar()};
+$('snd').onclick=()=>{mute=!mute;$('snd').textContent=mute?'🔇':'🔊'};
+$('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
+addEventListener('resize',()=>{resize();rebuild()});
+addEventListener('storage',e=>{if(e.key==KEY&&mode=='idle'&&location.hash!='#admin'){load();refreshBar();rebuild();refreshBar()}});
+
+/* ---------- 後台 ---------- */
+function twice(b,fn){const o=b.dataset.arm;if(o){clearTimeout(b._t);b.textContent=o;delete b.dataset.arm;fn()}else{b.dataset.arm=b.textContent;b.textContent='⚠ 再按一次確認';b._t=setTimeout(()=>{b.textContent=b.dataset.arm;delete b.dataset.arm},3000)}}
+function note(t){const e=$('amsg');e.textContent=t;clearTimeout(note.t);note.t=setTimeout(()=>e.textContent='',3000)}
+function parseNames(t){const names=[],d={};for(const l of t.split(/\r?\n/)){const[n,p]=l.split(/[\t,，]/).map(s=>s.trim());if(n&&!names.includes(n)){names.push(n);if(p)d[n]=p}}S.names=names;S.dept=d}
+const nmText=()=>S.names.map(n=>n+(S.dept[n]?','+S.dept[n]:'')).join('\n');
+function renderPz(){
+  $('pz').innerHTML=S.prizes.map((p,i)=>`<div class="row" data-i="${i}"><input data-f="name" value="${esc(p.name)}" placeholder="獎項名稱"><input data-f="count" type="number" min="1" value="${p.count}"><label><input data-f="repeat" type="checkbox" ${p.repeat?'checked':''}> 參加獎（獨立抽）</label><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="del">✕</button></div>`).join('')||'<small>尚無獎項</small>';
+}
+function renderWl(){
+  $('wl').innerHTML=S.prizes.map(p=>{const w=S.winners[p.id]||[];return`<div style="margin-bottom:8px"><b>${esc(p.name)}</b>（${w.length}/${p.count}）${w.map(n=>`<span class="chip">${esc(n)}${S.dept[n]?'（'+esc(S.dept[n])+'）':''}<button data-a="void" data-p="${esc(p.id)}" data-n="${esc(n)}">作廢</button></span>`).join('')||' <small style="display:inline">尚未抽出</small>'}</div>`}).join('');
+}
+function renderAdmin(){$('nm').value=nmText();$('nc').textContent=S.names.length;renderPz();renderWl()}
+$('nm').oninput=()=>{parseNames($('nm').value);$('nc').textContent=S.names.length;save()};
+$('nm').onblur=()=>{$('nm').value=nmText()};
+$('sample').onclick=()=>{const D={館長室:'廖文宏 陳世娟 陳曉理 鄭伃廷',系統組:'郭怡雯 陳相如 盧文麗 洪聖傑 鄭如庭',徵集組:'陳碧珠 陳靜宜 潘宣如 王婉人 彭筱喬 蘇怡甄 黃致誠',典閱組:'左以文 林淑君 劉麗珍 黃純惠 葉為欣 陳柏溢 張竺雅 王昉晧 林易佐 吳文棋 游翊庭 黃士軒',推廣組:'沈怡 徐淑琳 劉永鳳 柯俊如 許瓊文',特藏組:'譚修雯 王立勛 陳龍田 陳瑪君 粘雅瑋 陳柏翰',組織組:'李亞蘭 翁靜玉 郭麗芳 謝志誠 胡雅萍 林春蘭 陳鵬仁',分館組:'程麟雅 楊戴寧 黃育民 林佳怡 劉晏余 李佩樺 張梓妤 蔡斐雯 黃聆覲 張琇婷 李心禾 王思婕',創新組:'黃邦欣 毛昱惟 余麗華 榮予恩 張淑芬 朱麗美 陳寶華 潘姿雅 宋泓駿 吳明珊',檔案組:'張惠真 賴欣鈺 侯季晴 謝珮婕 魏靜怡 陳在眉 王如妤 劉庭伃',研發組:'洪承理 周知 高瑩潔 李采樺 廖國廷 羅雅齡'};S.names=[];S.dept={};for(const k in D)D[k].split(' ').forEach(n=>{S.names.push(n);S.dept[n]=k});save();renderAdmin()};
+$('clrn').onclick=e=>twice(e.target,()=>{S.names=[];S.dept={};save();renderAdmin()});
+$('addp').onclick=()=>{S.prizes.push({id:'p'+Date.now(),name:'新獎項',count:1,repeat:false});save();renderPz()};
+$('pz').onchange=e=>{const t=e.target,i=+t.closest('.row').dataset.i,f=t.dataset.f,p=S.prizes[i];if(!p||!f)return;if(f=='name')p.name=t.value.trim()||'未命名';else if(f=='count')p.count=Math.max(1,parseInt(t.value)||1);else p.repeat=t.checked;save();renderPz();renderWl()};
+$('pz').onclick=e=>{const a=e.target.dataset.a;if(!a)return;const i=+e.target.closest('.row').dataset.i;
+  if(a=='up'&&i>0)[S.prizes[i-1],S.prizes[i]]=[S.prizes[i],S.prizes[i-1]];
+  else if(a=='dn'&&i<S.prizes.length-1)[S.prizes[i+1],S.prizes[i]]=[S.prizes[i],S.prizes[i+1]];
+  else if(a=='del'){return twice(e.target,()=>{delete S.winners[S.prizes[i].id];S.prizes.splice(i,1);save();renderPz();renderWl()})}
+  save();renderPz();renderWl()};
+$('wl').onclick=e=>{if(e.target.dataset.a!='void')return;const p=e.target.dataset.p,n=e.target.dataset.n;S.winners[p]=(S.winners[p]||[]).filter(x=>x!=n);S.vd=S.vd||{};(S.vd[p]=S.vd[p]||[]).push(n);save();renderWl()};
+$('rst').onclick=e=>twice(e.target,()=>{S.winners={};S.vd={};save();renderWl();note('已重置所有中獎紀錄')});
+$('ecsv').onclick=()=>{$('io').value='獎項,姓名,部門\n'+S.prizes.flatMap(p=>(S.winners[p.id]||[]).map(n=>`"${p.name}","${n}","${S.dept[n]||''}"`)).join('\n')};
+$('ejson').onclick=()=>{$('io').value=JSON.stringify(S)};
+$('ijson').onclick=()=>{try{const j=JSON.parse($('io').value);if(!Array.isArray(j.names)||!Array.isArray(j.prizes))throw 0;S={names:j.names,prizes:j.prizes,winners:j.winners||{},vd:j.vd||{},dept:j.dept||{}};save();renderAdmin();note('匯入完成')}catch(e){note('格式不正確，請貼上「設定備份（JSON）」的內容')}};
+$('cp').onclick=()=>{try{navigator.clipboard.writeText($('io').value).then(()=>note('已複製'),()=>{$('io').select()})}catch(e){$('io').select()}};
+
+/* ---------- 路由 ---------- */
+function route(){
+  const a=location.hash=='#admin';load();
+  $('admin').style.display=a?'block':'none';$('stage').style.display=a?'none':'block';
+  if(a)renderAdmin();else{refreshBar();resize();rebuild();refreshBar()}
+}
+addEventListener('hashchange',route);
+route();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
