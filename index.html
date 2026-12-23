@@ -49,7 +49,7 @@ button:hover{border-color:var(--ac)}
   <canvas id="cv"></canvas>
   <div id="bar">
     <select id="ps"></select>
-    <button id="go">🐑 開始趕羊</button>
+    <button id="go">🐑 Start!</button>
     <span id="inf"></span>
     <span id="sp"></span>
     <button id="snd" title="音效開關">🔊</button>
@@ -72,19 +72,21 @@ button:hover{border-color:var(--ac)}
     <h2>獎項設定</h2>
     <div id="pz"></div>
     <small>人數＝該獎項要抽出的總名額。勾選「參加獎」者為獨立獎項：同一人只能中一次，且不影響其他獎項資格（中參加獎的人仍可抽頭獎、二獎等）；其餘獎項彼此互斥，每人只能中一次。順序即前台下拉選單順序。</small>
-    <div class="btns"><button id="addp">＋ 新增獎項</button></div>
+    <div class="btns"><button id="addp">＋ 新增獎項</button><button id="bulkt">批次新增</button></div>
+    <div id="bulk" style="display:none;margin-top:10px"><textarea id="bt" rows="5" placeholder="每行一個獎項：獎項名稱,人數,參加獎&#10;例如：&#10;特獎,1&#10;三獎,3&#10;參加獎,10,參加獎"></textarea><small>人數可省略（預設 1）；第三欄填「參加獎」或「是」代表獨立抽的參加獎。可直接從 Excel 貼上；同名獎項會略過。</small><div class="btns"><button id="bapp">加入獎項</button><button id="brep">取代全部獎項</button></div></div>
+    <small class="amsg" style="color:var(--ac);min-height:1em"></small>
   </section>
   <section>
     <h2>中獎紀錄</h2>
     <div id="wl"></div>
     <small>得主缺席？按「作廢」，回前台再抽一次即可補抽缺額（被作廢的人不會再被抽到該獎項）。</small>
-    <div class="btns"><button id="rst">重置所有中獎紀錄</button></div><small id="amsg" style="color:var(--ac)"></small>
+    <div class="btns"><button id="rst">重置所有中獎紀錄</button></div><small id="amsg" class="amsg" style="color:var(--ac)"></small>
   </section>
   <section>
     <h2>備份與匯出</h2>
     <textarea id="io" rows="5" placeholder="按下方按鈕產生內容後可複製；匯入時請貼上備份 JSON"></textarea>
     <div class="btns"><button id="ecsv">產生中獎紀錄（CSV）</button><button id="ejson">產生設定備份（JSON）</button><button id="ijson">匯入貼上的備份</button><button id="cp">複製</button></div>
-    <small>資料儲存在這台電腦的瀏覽器，前後台請使用同一個瀏覽器。</small>
+    <small class="amsg" style="color:var(--ac);min-height:1em"></small><small>資料儲存在這台電腦的瀏覽器，前後台請使用同一個瀏覽器。</small>
   </section>
 </div>
 
@@ -248,7 +250,7 @@ addEventListener('storage',e=>{if(e.key==KEY&&mode=='idle'&&location.hash!='#adm
 
 /* ---------- 後台 ---------- */
 function twice(b,fn){const o=b.dataset.arm;if(o){clearTimeout(b._t);b.textContent=o;delete b.dataset.arm;fn()}else{b.dataset.arm=b.textContent;b.textContent='⚠ 再按一次確認';b._t=setTimeout(()=>{b.textContent=b.dataset.arm;delete b.dataset.arm},3000)}}
-function note(t){const e=$('amsg');e.textContent=t;clearTimeout(note.t);note.t=setTimeout(()=>e.textContent='',3000)}
+function note(t){const es=document.querySelectorAll('.amsg');es.forEach(e=>e.textContent=t);clearTimeout(note.t);note.t=setTimeout(()=>es.forEach(e=>e.textContent=''),3000)}
 function parseNames(t){const names=[],d={};for(const l of t.split(/\r?\n/)){const[n,p]=l.split(/[\t,，]/).map(s=>s.trim());if(n&&!names.includes(n)){names.push(n);if(p)d[n]=p}}S.names=names;S.dept=d}
 const nmText=()=>S.names.map(n=>n+(S.dept[n]?','+S.dept[n]:'')).join('\n');
 function renderPz(){
@@ -263,6 +265,10 @@ $('nm').onblur=()=>{$('nm').value=nmText()};
 $('sample').onclick=()=>{const D={館長室:'廖文宏 陳曉理 鄭伃廷',系統組:'郭怡雯 陳相如 盧文麗 洪聖傑 鄭如庭',徵集組:'陳碧珠 陳靜宜 潘宣如 王婉人 彭筱喬 蘇怡甄 黃致誠',典閱組:'左以文 林淑君 劉麗珍 黃純惠 葉為欣 陳柏溢 張竺雅 王昉晧 林易佐 吳文棋 游翊庭 黃士軒',推廣組:'沈怡 徐淑琳 劉永鳳 柯俊如 許瓊文',特藏組:'譚修雯 王立勛 陳龍田 陳瑪君 粘雅瑋 陳柏翰',組織組:'李亞蘭 翁靜玉 郭麗芳 謝志誠 胡雅萍 林春蘭 陳鵬仁',分館組:'程麟雅 楊戴寧 黃育民 林佳怡 劉晏余 李佩樺 張梓妤 蔡斐雯 黃聆覲 張琇婷 李心禾 王思婕',創新組:'黃邦欣 毛昱惟 余麗華 榮予恩 張淑芬 朱麗美 陳寶華 潘姿雅 宋泓駿 吳明珊',檔案組:'陳世娟 張惠真 賴欣鈺 侯季晴 謝珮婕 魏靜怡 陳在眉 王如妤 劉庭伃',研發組:'洪承理 周知 高瑩潔 李采樺 廖國廷 羅雅齡'};S.names=[];S.dept={};for(const k in D)D[k].split(' ').forEach(n=>{S.names.push(n);S.dept[n]=k});save();renderAdmin()};
 $('clrn').onclick=e=>twice(e.target,()=>{S.names=[];S.dept={};save();renderAdmin()});
 $('addp').onclick=()=>{S.prizes.push({id:'p'+Date.now(),name:'新獎項',count:1,repeat:false});save();renderPz()};
+$('bulkt').onclick=()=>{const b=$('bulk');b.style.display=b.style.display=='none'?'block':'none'};
+function parsePz(){const out=[],seen=new Set();let k=0;for(const l of $('bt').value.split(/\r?\n/)){const[n,c,r]=l.split(/[\t,，]/).map(s=>s.trim());if(!n||seen.has(n))continue;seen.add(n);out.push({id:'p'+Date.now()+'_'+(k++),name:n,count:Math.max(1,parseInt(c)||1),repeat:/參加|是|yes|true/i.test(r||'')})}return out}
+$('bapp').onclick=()=>{const ex=new Set(S.prizes.map(p=>p.name)),a=parsePz().filter(p=>!ex.has(p.name));if(!a.length)return note('沒有可新增的獎項（空白或名稱重複）');S.prizes.push(...a);save();renderPz();renderWl();$('bt').value='';note('已新增 '+a.length+' 個獎項')};
+$('brep').onclick=e=>{const a=parsePz();if(!a.length)return note('請先輸入獎項');twice(e.target,()=>{S.prizes=a;S.winners={};S.vd={};save();renderPz();renderWl();$('bt').value='';note('已取代為 '+a.length+' 個獎項，中獎紀錄已清空')})};
 $('pz').onchange=e=>{const t=e.target,i=+t.closest('.row').dataset.i,f=t.dataset.f,p=S.prizes[i];if(!p||!f)return;if(f=='name')p.name=t.value.trim()||'未命名';else if(f=='count')p.count=Math.max(1,parseInt(t.value)||1);else p.repeat=t.checked;save();renderPz();renderWl()};
 $('pz').onclick=e=>{const a=e.target.dataset.a;if(!a)return;const i=+e.target.closest('.row').dataset.i;
   if(a=='up'&&i>0)[S.prizes[i-1],S.prizes[i]]=[S.prizes[i],S.prizes[i-1]];
