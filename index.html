@@ -36,7 +36,7 @@ button:hover{border-color:var(--ac)}
 #admin h2{font-size:18px;margin:0 0 10px}
 #admin textarea,#admin input:not([type=checkbox]){width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px}
 #admin small{color:var(--mu);display:block;margin-top:6px}
-.row{display:grid;grid-template-columns:1fr 80px auto auto auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.row{display:grid;grid-template-columns:1fr 80px auto auto auto auto auto;gap:8px;align-items:center;margin-bottom:8px}
 .row label{white-space:nowrap;font-size:14px}
 .chip{display:inline-block;background:var(--bg);border:1px solid var(--bd);border-radius:20px;padding:3px 6px 3px 12px;margin:3px}
 .chip button{padding:0 8px;font-size:12px;margin-left:4px;border-radius:12px}
@@ -48,6 +48,7 @@ button:hover{border-color:var(--ac)}
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="bar">
+    <select id="ss"><option value="am">☀ 上午場</option><option value="pm">🌙 下午場</option></select>
     <select id="ps"></select>
     <button id="go">🐑 Start!</button>
     <span id="inf"></span>
@@ -64,7 +65,7 @@ button:hover{border-color:var(--ac)}
   <h1>🐑 後台設定 <a href="#stage">前往抽獎舞台 →</a></h1>
   <section>
     <h2>抽獎名單（<span id="nc">0</span> 人）</h2>
-    <textarea id="nm" rows="8" placeholder="每行一位：姓名,部門（可直接從 Excel 兩欄貼上；部門可省略）"></textarea>
+    <textarea id="nm" rows="8" placeholder="每行一位：姓名,部門,場次（部門可省略；下午才加入的人第三欄填「下午」，其餘為全天；可直接從 Excel 貼上）"></textarea>
     <small>重複姓名會自動合併；若有同名同姓，請加註（例如：王小明A、王小明B）。</small>
     <div class="btns"><button id="sample">載入範例名單</button><button id="clrn">清空名單</button></div>
   </section>
@@ -73,7 +74,7 @@ button:hover{border-color:var(--ac)}
     <div id="pz"></div>
     <small>人數＝該獎項要抽出的總名額。勾選「參加獎」者為獨立獎項：同一人只能中一次，且不影響其他獎項資格（中參加獎的人仍可抽頭獎、二獎等）；其餘獎項彼此互斥，每人只能中一次。順序即前台下拉選單順序。</small>
     <div class="btns"><button id="addp">＋ 新增獎項</button><button id="bulkt">批次新增</button></div>
-    <div id="bulk" style="display:none;margin-top:10px"><textarea id="bt" rows="5" placeholder="每行一個獎項：獎項名稱,人數,參加獎&#10;例如：&#10;特獎,1&#10;三獎,3&#10;參加獎,10,參加獎"></textarea><small>人數可省略（預設 1）；第三欄填「參加獎」或「是」代表獨立抽的參加獎。可直接從 Excel 貼上；同名獎項會略過。</small><div class="btns"><button id="bapp">加入獎項</button><button id="brep">取代全部獎項</button></div></div>
+    <div id="bulk" style="display:none;margin-top:10px"><label>加入到：<select id="bs"><option value="am">上午場</option><option value="pm">下午場</option></select></label><br><textarea id="bt" rows="5" placeholder="每行一個獎項：獎項名稱,人數,參加獎&#10;例如：&#10;特獎,1&#10;三獎,3&#10;參加獎,10,參加獎"></textarea><small>人數可省略（預設 1）；第三欄填「參加獎」或「是」代表獨立抽的參加獎。可直接從 Excel 貼上；同名獎項會略過。</small><div class="btns"><button id="bapp">加入獎項</button><button id="brep">取代全部獎項</button></div></div>
     <small class="amsg" style="color:var(--ac);min-height:1em"></small>
   </section>
   <section>
@@ -99,8 +100,9 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ri=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=ri(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-function pool(p){if(p.repeat){const g=new Set((S.winners[p.id]||[]).concat((S.vd||{})[p.id]||[]));return S.names.filter(n=>!g.has(n))}const used=new Set((S.vd||{})[p.id]||[]);for(const q of S.prizes)if(!q.repeat)(S.winners[q.id]||[]).forEach(n=>used.add(n));return S.names.filter(n=>!used.has(n))}
+function pool(p){const B=S.names.filter(n=>pses(p)=='pm'||(S.join||{})[n]!='pm');if(p.repeat){const g=new Set(S.prizes.filter(q=>q.repeat).flatMap(q=>S.winners[q.id]||[]).concat((S.vd||{})[p.id]||[]));return B.filter(n=>!g.has(n))}const used=new Set((S.vd||{})[p.id]||[]);for(const q of S.prizes)if(!q.repeat)(S.winners[q.id]||[]).forEach(n=>used.add(n));return B.filter(n=>!used.has(n))}
 const got=p=>(S.winners[p.id]||[]).length;
+const ses=()=>S.sess||'am',pses=p=>p.ses||'am';
 
 /* ---------- 音效 ---------- */
 let AC,mute=false;
@@ -133,13 +135,13 @@ function buildBg(){
 }
 function bounds(){return{x0:R,x1:penL-R*1.2,y0:H*.3,y1:H-R*.8}}
 function rebuild(){
-  const m=new Map(sh.map(s=>[s.name,s])),b=bounds(),cp=S.prizes.find(x=>x.id==$('ps').value)||S.prizes[0];
+  const m=new Map(sh.map(s=>[s.name,s])),b=bounds(),cp=S.prizes.find(x=>x.id==$('ps').value)||S.prizes.find(x=>pses(x)==ses());
   sh=(cp?pool(cp):S.names).map(n=>m.get(n)||{name:n,x:b.x0+Math.random()*(b.x1-b.x0),y:b.y0+Math.random()*(b.y1-b.y0),vx:1,vy:0,sp:0,t:0,st:0,dir:1,ph:Math.random()*6,sc:1,eat:false});sh.forEach(s=>s.dept=S.dept[s.name]||'');
   calcR();
 }
 function refreshBar(){
-  const v=$('ps').value;
-  $('ps').innerHTML=S.prizes.map(p=>`<option value="${p.id}">${esc(p.name)}（${got(p)}/${p.count}）${p.repeat?' ·獨立抽':''}</option>`).join('');
+  const v=$('ps').value;$('ss').value=ses();$('ss').value=ses();
+  $('ps').innerHTML=S.prizes.filter(p=>pses(p)==ses()).map(p=>`<option value="${p.id}">${esc(p.name)}（${got(p)}/${p.count}）${p.repeat?' ·獨立抽':''}</option>`).join('');
   if(S.prizes.some(p=>p.id==v))$('ps').value=v;
   const p=S.prizes.find(x=>x.id==$('ps').value);
   $('inf').textContent=p?`剩餘名額 ${Math.max(0,p.count-got(p))}｜可抽 ${pool(p).length} 人`:'尚無獎項，請至後台設定';
@@ -178,7 +180,7 @@ $('again').onclick=()=>{
   $('res').style.display='none';mode='idle';
   for(const s of sh)if(s.st==3)s.st=0;
   const p=S.prizes.find(x=>x.id==$('ps').value);
-  if(p&&got(p)>=p.count){const nx=S.prizes.find(q=>got(q)<q.count);if(nx)$('ps').value=nx.id}rebuild();
+  if(p&&got(p)>=p.count){const nx=S.prizes.find(q=>pses(q)==ses()&&got(q)<q.count);if(nx)$('ps').value=nx.id}rebuild();
   refreshBar();
 };
 function update(dt,now){
@@ -243,6 +245,7 @@ function loop(now){requestAnimationFrame(loop);if(location.hash=='#admin')return
 
 $('go').onclick=go;
 $('ps').onchange=()=>{if(mode=='idle')rebuild();refreshBar()};
+$('ss').onchange=()=>{if(mode!='idle'){$('ss').value=ses();return}S.sess=$('ss').value;save();refreshBar();rebuild();refreshBar()};
 $('snd').onclick=()=>{mute=!mute;$('snd').textContent=mute?'🔇':'🔊'};
 $('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
 addEventListener('resize',()=>{resize();rebuild()});
@@ -251,25 +254,112 @@ addEventListener('storage',e=>{if(e.key==KEY&&mode=='idle'&&location.hash!='#adm
 /* ---------- 後台 ---------- */
 function twice(b,fn){const o=b.dataset.arm;if(o){clearTimeout(b._t);b.textContent=o;delete b.dataset.arm;fn()}else{b.dataset.arm=b.textContent;b.textContent='⚠ 再按一次確認';b._t=setTimeout(()=>{b.textContent=b.dataset.arm;delete b.dataset.arm},3000)}}
 function note(t){const es=document.querySelectorAll('.amsg');es.forEach(e=>e.textContent=t);clearTimeout(note.t);note.t=setTimeout(()=>es.forEach(e=>e.textContent=''),3000)}
-function parseNames(t){const names=[],d={};for(const l of t.split(/\r?\n/)){const[n,p]=l.split(/[\t,，]/).map(s=>s.trim());if(n&&!names.includes(n)){names.push(n);if(p)d[n]=p}}S.names=names;S.dept=d}
-const nmText=()=>S.names.map(n=>n+(S.dept[n]?','+S.dept[n]:'')).join('\n');
+function parseNames(t){const names=[],d={},j={};for(const l of t.split(/\r?\n/)){const[n,p,q]=l.split(/[\t,，]/).map(s=>s.trim());if(n&&!names.includes(n)){names.push(n);if(p)d[n]=p;if(q&&/下午|pm/i.test(q))j[n]='pm'}}S.names=names;S.dept=d;S.join=j}
+const nmText=()=>S.names.map(n=>n+((S.dept[n]||(S.join||{})[n])?','+(S.dept[n]||''):'')+((S.join||{})[n]=='pm'?',下午':'')).join('\n');
 function renderPz(){
-  $('pz').innerHTML=S.prizes.map((p,i)=>`<div class="row" data-i="${i}"><input data-f="name" value="${esc(p.name)}" placeholder="獎項名稱"><input data-f="count" type="number" min="1" value="${p.count}"><label><input data-f="repeat" type="checkbox" ${p.repeat?'checked':''}> 參加獎（獨立抽）</label><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="del">✕</button></div>`).join('')||'<small>尚無獎項</small>';
+  $('pz').innerHTML=S.prizes.map((p,i)=>`<div class="row" data-i="${i}"><input data-f="name" value="${esc(p.name)}" placeholder="獎項名稱"><input data-f="count" type="number" min="1" value="${p.count}"><select data-f="ses"><option value="am" ${pses(p)=='am'?'selected':''}>上午場</option><option value="pm" ${pses(p)=='pm'?'selected':''}>下午場</option></select><label><input data-f="repeat" type="checkbox" ${p.repeat?'checked':''}> 參加獎（獨立抽）</label><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="del">✕</button></div>`).join('')||'<small>尚無獎項</small>';
 }
 function renderWl(){
-  $('wl').innerHTML=S.prizes.map(p=>{const w=S.winners[p.id]||[];return`<div style="margin-bottom:8px"><b>${esc(p.name)}</b>（${w.length}/${p.count}）${w.map(n=>`<span class="chip">${esc(n)}${S.dept[n]?'（'+esc(S.dept[n])+'）':''}<button data-a="void" data-p="${esc(p.id)}" data-n="${esc(n)}">作廢</button></span>`).join('')||' <small style="display:inline">尚未抽出</small>'}</div>`}).join('');
+  $('wl').innerHTML=S.prizes.map(p=>{const w=S.winners[p.id]||[];return`<div style="margin-bottom:8px"><b>${pses(p)=='pm'?'🌙':'☀'} ${esc(p.name)}</b>（${w.length}/${p.count}）${w.map(n=>`<span class="chip">${esc(n)}${S.dept[n]?'（'+esc(S.dept[n])+'）':''}<button data-a="void" data-p="${esc(p.id)}" data-n="${esc(n)}">作廢</button></span>`).join('')||' <small style="display:inline">尚未抽出</small>'}</div>`}).join('');
 }
 function renderAdmin(){$('nm').value=nmText();$('nc').textContent=S.names.length;renderPz();renderWl()}
 $('nm').oninput=()=>{parseNames($('nm').value);$('nc').textContent=S.names.length;save()};
 $('nm').onblur=()=>{$('nm').value=nmText()};
-$('sample').onclick=()=>{const D={館長室:'廖文宏 陳曉理 鄭伃廷',系統組:'郭怡雯 陳相如 盧文麗 洪聖傑 鄭如庭',徵集組:'陳碧珠 陳靜宜 彭筱喬 蘇怡甄 黃致誠',典閱組:'左以文 林淑君 劉麗珍 黃純惠 葉為欣 陳柏溢 張竺雅 王昉晧 林易佐 游翊庭 黃士軒',推廣組:'沈怡 徐淑琳 劉永鳳 柯俊如 許瓊文',特藏組:'譚修雯 陳龍田 陳瑪君 粘雅瑋 陳柏翰',組織組:'李亞蘭 郭麗芳 謝志誠 胡雅萍 林春蘭 陳鵬仁',分館組:'程麟雅 楊戴寧 黃育民 林佳怡 劉晏余 李佩樺 張梓妤 蔡斐雯 黃聆覲 張琇婷 李心禾',創新組:'黃邦欣 毛昱惟 余麗華 榮予恩 張淑芬 朱麗美 陳寶華 潘姿雅 宋泓駿',檔案組:'陳世娟 張惠真 賴欣鈺 魏靜怡 王如妤 劉庭伃',研發組:'洪承理 周知 高瑩潔 李采樺 廖國廷 羅雅齡'};S.names=[];S.dept={};for(const k in D)D[k].split(' ').forEach(n=>{S.names.push(n);S.dept[n]=k});save();renderAdmin()};
-$('clrn').onclick=e=>twice(e.target,()=>{S.names=[];S.dept={};save();renderAdmin()});
-$('addp').onclick=()=>{S.prizes.push({id:'p'+Date.now(),name:'新獎項',count:1,repeat:false});save();renderPz()};
+const SAMPLE=`廖文宏,館長室
+陳曉理,館長室
+鄭伃廷,館長室
+郭怡雯,系統組
+陳相如,系統組
+盧文麗,系統組
+洪聖傑,系統組
+鄭如庭,系統組
+陳碧珠,徵集組
+陳靜宜,徵集組
+彭筱喬,徵集組
+蘇怡甄,徵集組
+黃致誠,徵集組
+左以文,典閱組
+林淑君,典閱組
+劉麗珍,典閱組
+黃純惠,典閱組
+葉為欣,典閱組
+陳柏溢,典閱組
+張竺雅,典閱組
+王昉晧,典閱組
+林易佐,典閱組
+游翊庭,典閱組
+黃士軒,典閱組
+沈怡,推廣組
+徐淑琳,推廣組
+劉永鳳,推廣組
+柯俊如,推廣組
+許瓊文,推廣組
+譚修雯,特藏組
+陳龍田,特藏組
+陳瑪君,特藏組
+粘雅瑋,特藏組
+陳柏翰,特藏組
+李亞蘭,組織組
+翁靜玉,組織組
+郭麗芳,組織組
+謝志誠,組織組
+胡雅萍,組織組
+林春蘭,組織組
+陳鵬仁,組織組
+程麟雅,分館組
+楊戴寧,分館組
+黃育民,分館組
+林佳怡,分館組
+劉晏余,分館組
+李佩樺,分館組
+張梓妤,分館組
+蔡斐雯,分館組
+黃聆覲,分館組
+張琇婷,分館組
+李心禾,分館組
+王思婕,分館組
+黃邦欣,創新組
+毛昱惟,創新組
+余麗華,創新組
+榮予恩,創新組
+張淑芬,創新組
+朱麗美,創新組
+陳寶華,創新組
+潘姿雅,創新組
+宋泓駿,創新組
+吳明珊,創新組
+陳世娟,檔案組
+張惠真,檔案組
+賴欣鈺,檔案組
+魏靜怡,檔案組
+王如妤,檔案組
+劉庭伃,檔案組
+洪承理,研發組
+周知,研發組
+高瑩潔,研發組
+李采樺,研發組
+廖國廷,研發組
+羅雅齡,研發組
+彭勇智,徵集組,下午
+黃詩雅,典閱組,下午
+陳美俐,典閱組,下午
+林慧明,典閱組,下午
+沈英子,典閱組,下午
+楊連榮,典閱組,下午
+藍雪珍,創新組,下午
+湯錦娥,創新組,下午
+張清河,創新組,下午
+王秀明,創新組,下午`;
+function loadSample(){parseNames(SAMPLE);save();renderAdmin()}
+$('sample').onclick=loadSample;
+function loadSampleOld(){const D={館長室:'廖文宏 陳曉理 鄭伃廷',系統組:'郭怡雯 陳相如 盧文麗 洪聖傑 鄭如庭',徵集組:'陳碧珠 陳靜宜 潘宣如 王婉人 彭筱喬 蘇怡甄 黃致誠',典閱組:'左以文 林淑君 劉麗珍 黃純惠 葉為欣 陳柏溢 張竺雅 王昉晧 林易佐 吳文棋 游翊庭 黃士軒',推廣組:'沈怡 徐淑琳 劉永鳳 柯俊如 許瓊文',特藏組:'譚修雯 王立勛 陳龍田 陳瑪君 粘雅瑋 陳柏翰',組織組:'李亞蘭 翁靜玉 郭麗芳 謝志誠 胡雅萍 林春蘭 陳鵬仁',分館組:'程麟雅 楊戴寧 黃育民 林佳怡 劉晏余 李佩樺 張梓妤 蔡斐雯 黃聆覲 張琇婷 李心禾 王思婕',創新組:'黃邦欣 毛昱惟 余麗華 榮予恩 張淑芬 朱麗美 陳寶華 潘姿雅 宋泓駿 吳明珊',檔案組:'陳世娟 張惠真 賴欣鈺 侯季晴 謝珮婕 魏靜怡 陳在眉 王如妤 劉庭伃',研發組:'洪承理 周知 高瑩潔 李采樺 廖國廷 羅雅齡'};S.names=[];S.dept={};for(const k in D)D[k].split(' ').forEach(n=>{S.names.push(n);S.dept[n]=k});save();renderAdmin()};
+$('clrn').onclick=e=>twice(e.target,()=>{S.names=[];S.dept={};S.join={};save();renderAdmin()});
+$('addp').onclick=()=>{S.prizes.push({id:'p'+Date.now(),name:'新獎項',count:1,repeat:false,ses:ses()});save();renderPz()};
 $('bulkt').onclick=()=>{const b=$('bulk');b.style.display=b.style.display=='none'?'block':'none'};
-function parsePz(){const out=[],seen=new Set();let k=0;for(const l of $('bt').value.split(/\r?\n/)){const[n,c,r]=l.split(/[\t,，]/).map(s=>s.trim());if(!n||seen.has(n))continue;seen.add(n);out.push({id:'p'+Date.now()+'_'+(k++),name:n,count:Math.max(1,parseInt(c)||1),repeat:/參加|是|yes|true/i.test(r||'')})}return out}
-$('bapp').onclick=()=>{const ex=new Set(S.prizes.map(p=>p.name)),a=parsePz().filter(p=>!ex.has(p.name));if(!a.length)return note('沒有可新增的獎項（空白或名稱重複）');S.prizes.push(...a);save();renderPz();renderWl();$('bt').value='';note('已新增 '+a.length+' 個獎項')};
+function parsePz(){const out=[],seen=new Set();let k=0;for(const l of $('bt').value.split(/\r?\n/)){const[n,c,r]=l.split(/[\t,，]/).map(s=>s.trim());if(!n||seen.has(n))continue;seen.add(n);out.push({id:'p'+Date.now()+'_'+(k++),name:n,count:Math.max(1,parseInt(c)||1),repeat:/參加|是|yes|true/i.test(r||''),ses:$('bs').value})}return out}
+$('bapp').onclick=()=>{const ex=new Set(S.prizes.map(p=>p.name+'|'+pses(p))),a=parsePz().filter(p=>!ex.has(p.name+'|'+p.ses));if(!a.length)return note('沒有可新增的獎項（空白或名稱重複）');S.prizes.push(...a);save();renderPz();renderWl();$('bt').value='';note('已新增 '+a.length+' 個獎項')};
 $('brep').onclick=e=>{const a=parsePz();if(!a.length)return note('請先輸入獎項');twice(e.target,()=>{S.prizes=a;S.winners={};S.vd={};save();renderPz();renderWl();$('bt').value='';note('已取代為 '+a.length+' 個獎項，中獎紀錄已清空')})};
-$('pz').onchange=e=>{const t=e.target,i=+t.closest('.row').dataset.i,f=t.dataset.f,p=S.prizes[i];if(!p||!f)return;if(f=='name')p.name=t.value.trim()||'未命名';else if(f=='count')p.count=Math.max(1,parseInt(t.value)||1);else p.repeat=t.checked;save();renderPz();renderWl()};
+$('pz').onchange=e=>{const t=e.target,i=+t.closest('.row').dataset.i,f=t.dataset.f,p=S.prizes[i];if(!p||!f)return;if(f=='name')p.name=t.value.trim()||'未命名';else if(f=='count')p.count=Math.max(1,parseInt(t.value)||1);else if(f=='ses')p.ses=t.value;else p.repeat=t.checked;save();renderPz();renderWl()};
 $('pz').onclick=e=>{const a=e.target.dataset.a;if(!a)return;const i=+e.target.closest('.row').dataset.i;
   if(a=='up'&&i>0)[S.prizes[i-1],S.prizes[i]]=[S.prizes[i],S.prizes[i-1]];
   else if(a=='dn'&&i<S.prizes.length-1)[S.prizes[i+1],S.prizes[i]]=[S.prizes[i],S.prizes[i+1]];
@@ -277,9 +367,9 @@ $('pz').onclick=e=>{const a=e.target.dataset.a;if(!a)return;const i=+e.target.cl
   save();renderPz();renderWl()};
 $('wl').onclick=e=>{if(e.target.dataset.a!='void')return;const p=e.target.dataset.p,n=e.target.dataset.n;S.winners[p]=(S.winners[p]||[]).filter(x=>x!=n);S.vd=S.vd||{};(S.vd[p]=S.vd[p]||[]).push(n);save();renderWl()};
 $('rst').onclick=e=>twice(e.target,()=>{S.winners={};S.vd={};save();renderWl();note('已重置所有中獎紀錄')});
-$('ecsv').onclick=()=>{$('io').value='獎項,姓名,部門\n'+S.prizes.flatMap(p=>(S.winners[p.id]||[]).map(n=>`"${p.name}","${n}","${S.dept[n]||''}"`)).join('\n')};
+$('ecsv').onclick=()=>{$('io').value='場次,獎項,姓名,部門\n'+S.prizes.flatMap(p=>(S.winners[p.id]||[]).map(n=>`"${pses(p)=='pm'?'下午':'上午'}","${p.name}","${n}","${S.dept[n]||''}"`)).join('\n')};
 $('ejson').onclick=()=>{$('io').value=JSON.stringify(S)};
-$('ijson').onclick=()=>{try{const j=JSON.parse($('io').value);if(!Array.isArray(j.names)||!Array.isArray(j.prizes))throw 0;S={names:j.names,prizes:j.prizes,winners:j.winners||{},vd:j.vd||{},dept:j.dept||{}};save();renderAdmin();note('匯入完成')}catch(e){note('格式不正確，請貼上「設定備份（JSON）」的內容')}};
+$('ijson').onclick=()=>{try{const j=JSON.parse($('io').value);if(!Array.isArray(j.names)||!Array.isArray(j.prizes))throw 0;S={names:j.names,prizes:j.prizes,winners:j.winners||{},vd:j.vd||{},dept:j.dept||{},join:j.join||{},sess:j.sess||'am'};save();renderAdmin();note('匯入完成')}catch(e){note('格式不正確，請貼上「設定備份（JSON）」的內容')}};
 $('cp').onclick=()=>{try{navigator.clipboard.writeText($('io').value).then(()=>note('已複製'),()=>{$('io').select()})}catch(e){$('io').select()}};
 
 /* ---------- 路由 ---------- */
@@ -289,6 +379,7 @@ function route(){
   if(a)renderAdmin();else{refreshBar();resize();rebuild();refreshBar()}
 }
 addEventListener('hashchange',route);
+try{if(!localStorage.getItem(KEY))loadSample()}catch(e){}
 route();requestAnimationFrame(loop);
 </script>
 </body>
